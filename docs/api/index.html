@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Reference - VECMBreak Documentation</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">
+                <h1>📈 VECMBreak</h1>
+                <span class="version">v0.1.1</span>
+            </div>
+            <div class="navbar-links">
+                <a href="../index.html">Home</a>
+                <a href="../getting-started.html">Getting Started</a>
+                <a href="index.html">API Reference</a>
+                <a href="../examples/index.html">Examples</a>
+                <a href="https://github.com/merwanroudane/vecmbreak" target="_blank">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="content-wrapper">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Main Classes</h3>
+                    <ul>
+                        <li><a href="#vecmbreak">VECMBreak</a></li>
+                        <li><a href="#vecmbreakresults">VECMBreakResults</a></li>
+                        <li><a href="#fit_vecm_breaks">fit_vecm_breaks()</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Core Components</h3>
+                    <ul>
+                        <li><a href="#grouplasso">GroupLassoBreakDetector</a></li>
+                        <li><a href="#backwardelim">BackwardElimination</a></li>
+                        <li><a href="#pce">PrincipalComponentEstimator</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Data Generation</h3>
+                    <ul>
+                        <li><a href="#simulate_vecm">simulate_vecm_breaks()</a></li>
+                        <li><a href="#dgp_case1">generate_dgp_case1()</a></li>
+                        <li><a href="#dgp_case2">generate_dgp_case2()</a></li>
+                        <li><a href="#dgp_short_run">generate_dgp_with_short_run()</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>IRF Functions</h3>
+                    <ul>
+                        <li><a href="#compute_irf">compute_irf()</a></li>
+                        <li><a href="#compute_regime_irf">compute_regime_irf()</a></li>
+                        <li><a href="#plot_irf">plot_irf()</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Inference</h3>
+                    <ul>
+                        <li><a href="#compute_se">compute_standard_errors()</a></li>
+                        <li><a href="#post_inference">post_detection_inference()</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Output & Plotting</h3>
+                    <ul>
+                        <li><a href="#plot_time_series">plot_time_series()</a></li>
+                        <li><a href="#plot_irf_grid">plot_irf_grid()</a></li>
+                        <li><a href="#format_results">format_estimation_results()</a></li>
+                        <li><a href="#generate_report">generate_full_report()</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Utilities</h3>
+                    <ul>
+                        <li><a href="#normalize">normalize_cointegrating_vectors()</a></li>
+                        <li><a href="#frisch_waugh">frisch_waugh_projection()</a></li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <h1>API Reference</h1>
+                <p>Complete reference documentation for all VECMBreak classes and functions.</p>
+
+                <!-- VECMBreak Class -->
+                <section id="vecmbreak">
+                    <h2>VECMBreak</h2>
+                    <p class="lead">Main estimator class for structural break detection in VECMs.</p>
+                    
+                    <pre><code class="language-python">from vecmbreak import VECMBreak
+
+model = VECMBreak(case=2, rank=1, k_ar=1, deterministic='c')
+model.fit(Y)
+results = model.results_</code></pre>
+
+                    <h3>Constructor Parameters</h3>
+                    <table class="param-table">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Type</th>
+                                <th>Default</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>case</code></td>
+                                <td><span class="param-type">int</span></td>
+                                <td><span class="param-default">2</span></td>
+                                <td>Estimation case: 1 (constant α, regime-specific β) or 2 (both regime-specific)</td>
+                            </tr>
+                            <tr>
+                                <td><code>rank</code></td>
+                                <td><span class="param-type">int | 'auto'</span></td>
+                                <td><span class="param-default">'auto'</span></td>
+                                <td>Cointegration rank. If 'auto', determined via Johansen test</td>
+                            </tr>
+                            <tr>
+                                <td><code>k_ar</code></td>
+                                <td><span class="param-type">int</span></td>
+                                <td><span class="param-default">1</span></td>
+                                <td>VAR lag order K</td>
+                            </tr>
+                            <tr>
+                                <td><code>deterministic</code></td>
+                                <td><span class="param-type">str</span></td>
+                                <td><span class="param-default">'c'</span></td>
+                                <td>Deterministic terms: 'nc' (none), 'c' (constant), 'ct' (constant + trend)</td>
+                            </tr>
+                            <tr>
+                                <td><code>max_breaks</code></td>
+                                <td><span class="param-type">int</span></td>
+                                <td><span class="param-default">20</span></td>
+                                <td>Maximum number of breaks to consider</td>
+                            </tr>
+                            <tr>
+                                <td><code>min_segment_length</code></td>
+                                <td><span class="param-type">int | None</span></td>
+                                <td><span class="param-default">None</span></td>
+                                <td>Minimum observations per regime. Default: 5 × N × (r + 1)</td>
+                            </tr>
+                            <tr>
+                                <td><code>lambda_T</code></td>
+                                <td><span class="param-type">float | 'auto'</span></td>
+                                <td><span class="param-default">'auto'</span></td>
+                                <td>Group LASSO regularization parameter</td>
+                            </tr>
+                            <tr>
+                                <td><code>ic_criterion</code></td>
+                                <td><span class="param-type">str</span></td>
+                                <td><span class="param-default">'bic_modified'</span></td>
+                                <td>Information criterion for backward elimination</td>
+                            </tr>
+                            <tr>
+                                <td><code>verbose</code></td>
+                                <td><span class="param-type">bool</span></td>
+                                <td><span class="param-default">False</span></td>
+                                <td>Print progress information</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Methods</h3>
+                    
+                    <h4><code>fit(Y, exog=None)</code></h4>
+                    <p>Fit the VECMBreak model to detect structural breaks.</p>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>Y</code></td>
+                                <td><span class="param-type">ndarray (T, N)</span></td>
+                                <td>Endogenous variables in levels</td>
+                            </tr>
+                            <tr>
+                                <td><code>exog</code></td>
+                                <td><span class="param-type">ndarray | None</span></td>
+                                <td>Exogenous variables (optional, not yet implemented)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p><strong>Returns:</strong> <code>self</code> (fitted estimator)</p>
+
+                    <h4><code>predict(Y=None, steps=1)</code></h4>
+                    <p>Generate forecasts from the fitted VECM.</p>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>Y</code></td>
+                                <td><span class="param-type">ndarray | None</span></td>
+                                <td>Historical data. If None, uses stored data from fitting</td>
+                            </tr>
+                            <tr>
+                                <td><code>steps</code></td>
+                                <td><span class="param-type">int</span></td>
+                                <td>Number of forecast steps</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p><strong>Returns:</strong> <code>ndarray (steps, N)</code> - Point forecasts</p>
+
+                    <h4><code>compute_irf(periods=20, regime=None, orthogonalize=True)</code></h4>
+                    <p>Compute impulse response functions for a specific regime.</p>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>periods</code></td>
+                                <td><span class="param-type">int</span></td>
+                                <td>Number of periods for IRF</td>
+                            </tr>
+                            <tr>
+                                <td><code>regime</code></td>
+                                <td><span class="param-type">int | None</span></td>
+                                <td>Regime index. If None, uses last regime</td>
+                            </tr>
+                            <tr>
+                                <td><code>orthogonalize</code></td>
+                                <td><span class="param-type">bool</span></td>
+                                <td>Whether to orthogonalize shocks via Cholesky</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p><strong>Returns:</strong> <code>ndarray (periods, N, N)</code> - IRF matrix</p>
+
+                    <h3>Attributes (after fitting)</h3>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>Attribute</th><th>Type</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>results_</code></td><td>VECMBreakResults</td><td>Container with all estimation results</td></tr>
+                            <tr><td><code>n_breaks_</code></td><td>int</td><td>Number of detected breaks</td></tr>
+                            <tr><td><code>breaks_</code></td><td>list</td><td>Break locations (indices)</td></tr>
+                            <tr><td><code>alpha_</code></td><td>ndarray | list</td><td>Adjustment coefficients</td></tr>
+                            <tr><td><code>beta_</code></td><td>list</td><td>Cointegrating vectors per regime</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- VECMBreakResults -->
+                <section id="vecmbreakresults">
+                    <h2>VECMBreakResults</h2>
+                    <p>Container class for storing VECMBreak estimation results.</p>
+
+                    <h3>Attributes</h3>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>Attribute</th><th>Type</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>n_breaks</code></td><td>int</td><td>Number of detected structural breaks</td></tr>
+                            <tr><td><code>breaks</code></td><td>list</td><td>Break locations (time indices)</td></tr>
+                            <tr><td><code>break_fractions</code></td><td>list</td><td>Break locations as fractions [0, 1]</td></tr>
+                            <tr><td><code>n_regimes</code></td><td>int</td><td>Number of regimes (n_breaks + 1)</td></tr>
+                            <tr><td><code>alpha</code></td><td>ndarray | list</td><td>Adjustment coefficients</td></tr>
+                            <tr><td><code>beta</code></td><td>list</td><td>Cointegrating vectors per regime</td></tr>
+                            <tr><td><code>Pi</code></td><td>list</td><td>Π = αβ' matrices per regime</td></tr>
+                            <tr><td><code>residuals</code></td><td>ndarray</td><td>Model residuals</td></tr>
+                            <tr><td><code>eigenvalues</code></td><td>ndarray</td><td>Eigenvalues from reduced rank regression</td></tr>
+                            <tr><td><code>ssr</code></td><td>float</td><td>Sum of squared residuals</td></tr>
+                            <tr><td><code>ic</code></td><td>float</td><td>Information criterion value</td></tr>
+                            <tr><td><code>case</code></td><td>int</td><td>Estimation case (1 or 2)</td></tr>
+                            <tr><td><code>T</code></td><td>int</td><td>Sample size</td></tr>
+                            <tr><td><code>N</code></td><td>int</td><td>Number of variables</td></tr>
+                            <tr><td><code>r</code></td><td>int</td><td>Cointegration rank</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Methods</h3>
+                    <h4><code>summary()</code></h4>
+                    <p>Generate a formatted summary string of results.</p>
+                    <p><strong>Returns:</strong> <code>str</code></p>
+
+                    <h4><code>to_dict()</code></h4>
+                    <p>Convert results to a dictionary.</p>
+                    <p><strong>Returns:</strong> <code>dict</code></p>
+                </section>
+
+                <!-- fit_vecm_breaks -->
+                <section id="fit_vecm_breaks">
+                    <h2>fit_vecm_breaks()</h2>
+                    <p>Convenience function to fit VECMBreak model in one call.</p>
+                    
+                    <pre><code class="language-python">from vecmbreak import fit_vecm_breaks
+
+results = fit_vecm_breaks(Y, case=2, rank=1, k_ar=2)
+print(results.summary())</code></pre>
+
+                    <h3>Parameters</h3>
+                    <p>Same as VECMBreak constructor, plus <code>Y</code> (the data).</p>
+                    <p><strong>Returns:</strong> <code>VECMBreakResults</code></p>
+                </section>
+
+                <!-- Data Generation Functions -->
+                <section id="simulate_vecm">
+                    <h2>simulate_vecm_breaks()</h2>
+                    <p>Simulate a VECM with multiple structural breaks.</p>
+
+                    <pre><code class="language-python">from vecmbreak import simulate_vecm_breaks
+
+alpha_list = [
+    np.array([[-0.5], [0.5]]),  # Regime 1
+    np.array([[-0.5], [0.5]])   # Regime 2
+]
+beta_list = [
+    np.array([[1], [-1]]),      # Regime 1
+    np.array([[1], [-2]])       # Regime 2
+]
+
+Y, info = simulate_vecm_breaks(
+    T=200, N=2, r=1,
+    breaks=[100],
+    alpha_list=alpha_list,
+    beta_list=beta_list,
+    seed=42
+)</code></pre>
+
+                    <h3>Parameters</h3>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>T</code></td><td>int</td><td>Sample size</td></tr>
+                            <tr><td><code>N</code></td><td>int</td><td>Number of variables</td></tr>
+                            <tr><td><code>alpha_list</code></td><td>list</td><td>Adjustment coefficients for each regime</td></tr>
+                            <tr><td><code>beta_list</code></td><td>list</td><td>Cointegrating vectors for each regime</td></tr>
+                            <tr><td><code>breaks</code></td><td>list</td><td>Break locations (indices)</td></tr>
+                            <tr><td><code>r</code></td><td>int</td><td>Cointegration rank</td></tr>
+                            <tr><td><code>Gamma</code></td><td>list | None</td><td>Short-run dynamics [Γ₁, ..., Γ_{K-1}]</td></tr>
+                            <tr><td><code>mu0</code></td><td>ndarray | None</td><td>Constant term</td></tr>
+                            <tr><td><code>mu1</code></td><td>ndarray | None</td><td>Trend coefficient</td></tr>
+                            <tr><td><code>Sigma_u</code></td><td>ndarray | None</td><td>Innovation covariance (default: I)</td></tr>
+                            <tr><td><code>burn_in</code></td><td>int</td><td>Burn-in observations (default: 100)</td></tr>
+                            <tr><td><code>seed</code></td><td>int | None</td><td>Random seed</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Returns</h3>
+                    <p><code>Y</code> : ndarray (T, N) - Simulated data in levels</p>
+                    <p><code>info</code> : dict - Contains Y, delta_Y, breaks, Pi, alpha, beta, etc.</p>
+                </section>
+
+                <section id="dgp_case1">
+                    <h2>generate_dgp_case1()</h2>
+                    <p>Generate data from Case 1 DGP (constant α, changing β).</p>
+                    <pre><code class="language-python">from vecmbreak import generate_dgp_case1
+
+Y, info = generate_dgp_case1(T=200, n_breaks=1, seed=42)
+# True parameters:
+# α = [-0.5, 0.5]'
+# β alternates between [1, -1]' and [1, -2]'</code></pre>
+                </section>
+
+                <section id="dgp_case2">
+                    <h2>generate_dgp_case2()</h2>
+                    <p>Generate data from Case 2 DGP (regime-specific α and β).</p>
+                    <pre><code class="language-python">from vecmbreak import generate_dgp_case2
+
+Y, info = generate_dgp_case2(T=300, n_breaks=2, seed=42)
+# α alternates between [-0.5, 0]' and [0, 0.5]'
+# β alternates between [1, -1]' and [1, -2]'</code></pre>
+                </section>
+
+                <section id="dgp_short_run">
+                    <h2>generate_dgp_with_short_run()</h2>
+                    <p>Generate VECM data with short-run dynamics.</p>
+                    <pre><code class="language-python">from vecmbreak import generate_dgp_with_short_run
+
+Y, info = generate_dgp_with_short_run(T=200, n_breaks=1, case=2)
+# Includes Γ₁ matrix for short-run dynamics</code></pre>
+                </section>
+
+                <!-- IRF Functions -->
+                <section id="compute_irf">
+                    <h2>compute_irf()</h2>
+                    <p>Compute impulse response functions for a VECM.</p>
+
+                    <pre><code class="language-python">from vecmbreak import compute_irf
+
+# After fitting a model
+result = compute_irf(
+    Pi=results.Pi[0],
+    Sigma=residual_cov,
+    Gamma=None,  # If no short-run dynamics
+    horizons=30,
+    orthogonalize=True
+)
+
+irf = result['irf']  # Shape: (horizons+1, N, N)</code></pre>
+
+                    <h3>Parameters</h3>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>Pi</code></td><td>ndarray (N, N)</td><td>Long-run impact matrix Π = αβ'</td></tr>
+                            <tr><td><code>Sigma</code></td><td>ndarray (N, N)</td><td>Error covariance matrix</td></tr>
+                            <tr><td><code>Gamma</code></td><td>list | None</td><td>Short-run dynamics [Γ₁, ...]</td></tr>
+                            <tr><td><code>horizons</code></td><td>int</td><td>Number of IRF periods</td></tr>
+                            <tr><td><code>orthogonalize</code></td><td>bool</td><td>Use Cholesky orthogonalization</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Returns</h3>
+                    <p>Dictionary containing:</p>
+                    <ul>
+                        <li><code>irf</code> : ndarray (H+1, N, N) - IRF matrices</li>
+                        <li><code>cumulative_irf</code> : ndarray - Cumulative IRFs</li>
+                        <li><code>horizons</code> : ndarray - Horizon indices</li>
+                    </ul>
+                </section>
+
+                <section id="compute_regime_irf">
+                    <h2>compute_regime_irf()</h2>
+                    <p>Compute IRFs for multiple regimes.</p>
+
+                    <pre><code class="language-python">from vecmbreak import compute_regime_irf
+
+result = compute_regime_irf(
+    alpha_list=results.alpha,
+    beta_list=results.beta,
+    Sigma_list=[np.eye(N)] * n_regimes,
+    horizons=30
+)
+
+# result['irf_regimes'] contains IRF for each regime</code></pre>
+                </section>
+
+                <section id="plot_irf">
+                    <h2>plot_irf()</h2>
+                    <p>Visualize IRFs across regimes (Figure 2 style).</p>
+
+                    <pre><code class="language-python">from vecmbreak import plot_irf
+
+fig = plot_irf(
+    irf_result,
+    var_names=['r10y', 'r5y', 'r1y'],
+    regime_labels=['Pre-crisis', 'Crisis', 'Post-crisis'],
+    figsize=(12, 10),
+    save_path='irf_plot.png'
+)</code></pre>
+                </section>
+
+                <!-- Output Functions -->
+                <section id="plot_time_series">
+                    <h2>plot_time_series()</h2>
+                    <p>Plot time series with structural break markers (Figure 1 style).</p>
+
+                    <pre><code class="language-python">from vecmbreak import plot_time_series
+
+fig = plot_time_series(
+    Y,
+    breaks=results.breaks,
+    variable_names=['10-year', '5-year', '1-year'],
+    title='US Interest Rates with Structural Breaks',
+    save_path='time_series.png'
+)</code></pre>
+                </section>
+
+                <section id="plot_irf_grid">
+                    <h2>plot_irf_grid()</h2>
+                    <p>Create N×N grid of IRF plots.</p>
+
+                    <pre><code class="language-python">from vecmbreak import plot_irf_grid
+
+fig = plot_irf_grid(
+    irf_dict,
+    variable_names=['r10y', 'r5y', 'r1y'],
+    title='Impulse Response Functions'
+)</code></pre>
+                </section>
+
+                <section id="format_results">
+                    <h2>format_estimation_results()</h2>
+                    <p>Format estimation results as publication-style tables.</p>
+
+                    <pre><code class="language-python">from vecmbreak import format_estimation_results
+
+table_str = format_estimation_results(
+    results,
+    variable_names=['r10y', 'r5y', 'r1y'],
+    include_std_errors=True
+)
+print(table_str)</code></pre>
+                </section>
+
+                <section id="generate_report">
+                    <h2>generate_full_report()</h2>
+                    <p>Generate a comprehensive analysis report.</p>
+
+                    <pre><code class="language-python">from vecmbreak import generate_full_report
+
+report = generate_full_report(
+    results,
+    Y,
+    variable_names=['r10y', 'r5y', 'r1y'],
+    title='Term Structure Analysis',
+    include_plots=True,
+    save_dir='./report/'
+)
+print(report)</code></pre>
+                </section>
+
+                <!-- Utility Functions -->
+                <section id="normalize">
+                    <h2>normalize_cointegrating_vectors()</h2>
+                    <p>Apply triangular normalization to cointegrating vectors.</p>
+
+                    <pre><code class="language-python">from vecmbreak import normalize_cointegrating_vectors
+
+beta_normalized, alpha_adjusted = normalize_cointegrating_vectors(
+    beta, alpha,
+    method='triangular'  # or 'first_unity'
+)</code></pre>
+                </section>
+
+                <section id="frisch_waugh">
+                    <h2>frisch_waugh_projection()</h2>
+                    <p>Apply Frisch-Waugh-Lovell theorem to concentrate out controls.</p>
+
+                    <pre><code class="language-python">from vecmbreak import frisch_waugh_projection
+
+R0, R1 = frisch_waugh_projection(
+    delta_Y,  # Dependent variable
+    Y_lag,    # Main regressor
+    Z         # Control variables to project out
+)</code></pre>
+                </section>
+
+                <!-- Inference -->
+                <section id="compute_se">
+                    <h2>compute_standard_errors()</h2>
+                    <p>Compute standard errors for estimated coefficients.</p>
+
+                    <pre><code class="language-python">from vecmbreak import compute_standard_errors
+
+se_alpha, se_beta = compute_standard_errors(
+    results,
+    R0, R1,
+    method='asymptotic'  # or 'bootstrap'
+)</code></pre>
+                </section>
+
+                <section id="post_inference">
+                    <h2>post_detection_inference()</h2>
+                    <p>Perform post-detection inference on coefficients.</p>
+
+                    <pre><code class="language-python">from vecmbreak import post_detection_inference
+
+inference_results = post_detection_inference(
+    results,
+    Y,
+    confidence_level=0.95
+)
+
+# Access confidence intervals
+ci_beta = inference_results['beta_ci']
+ci_alpha = inference_results['alpha_ci']</code></pre>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p><strong>VECMBreak</strong> - Multiple Structural Breaks in Vector Error Correction Models</p>
+        <p>Based on Franjic, Mößler, and Schweikert (2025)</p>
+    </footer>
+</body>
+</html>

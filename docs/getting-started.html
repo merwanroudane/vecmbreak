@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Getting Started - VECMBreak Documentation</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">
+                <h1>📈 VECMBreak</h1>
+                <span class="version">v0.1.1</span>
+            </div>
+            <div class="navbar-links">
+                <a href="index.html">Home</a>
+                <a href="getting-started.html">Getting Started</a>
+                <a href="api/index.html">API Reference</a>
+                <a href="examples/index.html">Examples</a>
+                <a href="https://github.com/merwanroudane/vecmbreak" target="_blank">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="content-wrapper">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Getting Started</h3>
+                    <ul>
+                        <li><a href="#installation">Installation</a></li>
+                        <li><a href="#requirements">Requirements</a></li>
+                        <li><a href="#quick-start">Quick Start</a></li>
+                        <li><a href="#basic-usage">Basic Usage</a></li>
+                        <li><a href="#understanding-results">Understanding Results</a></li>
+                        <li><a href="#next-steps">Next Steps</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Related Pages</h3>
+                    <ul>
+                        <li><a href="theory.html">Theory</a></li>
+                        <li><a href="api/index.html">API Reference</a></li>
+                        <li><a href="examples/index.html">Examples</a></li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <h1>Getting Started with VECMBreak</h1>
+                <p>
+                    This guide will help you install VECMBreak and run your first structural break analysis 
+                    on Vector Error Correction Models.
+                </p>
+
+                <!-- Installation -->
+                <section id="installation">
+                    <h2>Installation</h2>
+                    
+                    <h3>Via pip (Recommended)</h3>
+                    <pre><code class="language-bash"># Basic installation
+pip install vecmbreak
+
+# With plotting and pandas support
+pip install vecmbreak[plotting]</code></pre>
+
+                    <h3>From Source</h3>
+                    <pre><code class="language-bash">git clone https://github.com/merwanroudane/vecmbreak.git
+cd vecmbreak
+pip install -e .</code></pre>
+
+                    <h3>Verify Installation</h3>
+                    <pre><code class="language-python">import vecmbreak
+print(vecmbreak.__version__)  # Should print: 0.1.1</code></pre>
+                </section>
+
+                <!-- Requirements -->
+                <section id="requirements">
+                    <h2>Requirements</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Package</th>
+                                <th>Version</th>
+                                <th>Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Python</td>
+                                <td>≥ 3.9</td>
+                                <td>Core requirement</td>
+                            </tr>
+                            <tr>
+                                <td>NumPy</td>
+                                <td>≥ 1.20</td>
+                                <td>Numerical computations</td>
+                            </tr>
+                            <tr>
+                                <td>SciPy</td>
+                                <td>≥ 1.7</td>
+                                <td>Linear algebra, optimization</td>
+                            </tr>
+                            <tr>
+                                <td>matplotlib</td>
+                                <td>≥ 3.5 (optional)</td>
+                                <td>Plotting functions</td>
+                            </tr>
+                            <tr>
+                                <td>pandas</td>
+                                <td>≥ 1.3 (optional)</td>
+                                <td>DataFrame output</td>
+                            </tr>
+                            <tr>
+                                <td>statsmodels</td>
+                                <td>≥ 0.13 (optional)</td>
+                                <td>Automatic rank detection</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Quick Start -->
+                <section id="quick-start">
+                    <h2>Quick Start</h2>
+                    <p>Here's a minimal example to get you started:</p>
+                    
+                    <pre><code class="language-python">import numpy as np
+from vecmbreak import VECMBreak, generate_dgp_case2
+
+# 1. Generate synthetic data with structural breaks
+#    - T=300 observations
+#    - 2 breaks creating 3 regimes
+Y, true_info = generate_dgp_case2(T=300, n_breaks=2)
+print(f"True breaks at: {true_info['breaks']}")
+
+# 2. Create and fit the model
+model = VECMBreak(
+    case=2,      # Regime-specific α and β
+    rank=1,      # Cointegration rank
+    k_ar=1       # VAR lag order
+)
+model.fit(Y)
+
+# 3. View results
+print(model.results_.summary())
+
+# 4. Access specific results
+print(f"Detected {model.n_breaks_} breaks")
+print(f"Break locations: {model.breaks_}")
+print(f"Break fractions: {model.results_.break_fractions}")</code></pre>
+
+                    <div class="alert alert-success">
+                        <div class="alert-title">✅ Expected Output</div>
+                        <p>The model should detect approximately 2 breaks, close to the true locations.</p>
+                    </div>
+                </section>
+
+                <!-- Basic Usage -->
+                <section id="basic-usage">
+                    <h2>Basic Usage</h2>
+
+                    <h3>Step 1: Prepare Your Data</h3>
+                    <p>Your data should be a NumPy array of shape <code>(T, N)</code> where:</p>
+                    <ul>
+                        <li><code>T</code> = number of time observations</li>
+                        <li><code>N</code> = number of variables (all I(1))</li>
+                    </ul>
+
+                    <pre><code class="language-python">import numpy as np
+import pandas as pd
+
+# From a CSV file
+data = pd.read_csv('interest_rates.csv')
+Y = data[['r10y', 'r5y', 'r1y']].values
+
+# From existing arrays
+Y = np.column_stack([series1, series2, series3])</code></pre>
+
+                    <div class="alert alert-warning">
+                        <div class="alert-title">⚠️ Important</div>
+                        <p>All variables should be I(1) (integrated of order 1). The package does not perform unit root tests automatically. Verify your data is non-stationary before analysis.</p>
+                    </div>
+
+                    <h3>Step 2: Configure the Model</h3>
+                    <pre><code class="language-python">from vecmbreak import VECMBreak
+
+model = VECMBreak(
+    case=2,              # 1 or 2 (see below)
+    rank=2,              # Cointegration rank (or 'auto')
+    k_ar=3,              # VAR lag order
+    deterministic='c',   # 'nc', 'c', or 'ct'
+    max_breaks=20,       # Maximum breaks to consider
+    verbose=True         # Print progress
+)</code></pre>
+
+                    <h4>Model Parameters Explained</h4>
+                    <table class="param-table">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Values</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>case</code></td>
+                                <td>1 or 2</td>
+                                <td><strong>Case 1:</strong> Constant α, regime-specific β<br>
+                                    <strong>Case 2:</strong> Both α and β are regime-specific</td>
+                            </tr>
+                            <tr>
+                                <td><code>rank</code></td>
+                                <td>int or 'auto'</td>
+                                <td>Cointegration rank r (must be &lt; N)</td>
+                            </tr>
+                            <tr>
+                                <td><code>k_ar</code></td>
+                                <td>int ≥ 1</td>
+                                <td>VAR lag order K</td>
+                            </tr>
+                            <tr>
+                                <td><code>deterministic</code></td>
+                                <td>'nc', 'c', 'ct'</td>
+                                <td><strong>'nc':</strong> No constant<br>
+                                    <strong>'c':</strong> Constant<br>
+                                    <strong>'ct':</strong> Constant + trend</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Step 3: Fit the Model</h3>
+                    <pre><code class="language-python"># Fit to data
+model.fit(Y)
+
+# The fitting process:
+# 1. Prepares data (differences, lags)
+# 2. Applies Frisch-Waugh projection
+# 3. Runs Group LASSO for break candidates
+# 4. Refines with Backward Elimination
+# 5. Estimates coefficients via Principal Components</code></pre>
+
+                    <h3>Step 4: Extract Results</h3>
+                    <pre><code class="language-python"># Get results object
+results = model.results_
+
+# Number of breaks detected
+n_breaks = results.n_breaks
+
+# Break locations (as indices)
+break_locations = results.breaks
+
+# Break fractions (0 to 1)
+break_fractions = results.break_fractions
+
+# Cointegrating vectors for each regime
+beta_matrices = results.beta  # List of arrays
+
+# Adjustment coefficients
+alpha_matrices = results.alpha  # Single array (Case 1) or list (Case 2)
+
+# Pi = α β' matrices
+Pi_matrices = results.Pi
+
+# Model fit statistics
+ssr = results.ssr  # Sum of squared residuals
+ic = results.ic    # Information criterion</code></pre>
+                </section>
+
+                <!-- Understanding Results -->
+                <section id="understanding-results">
+                    <h2>Understanding Results</h2>
+                    
+                    <h3>The Summary Output</h3>
+                    <pre><code class="language-python">print(results.summary())</code></pre>
+
+                    <p>This produces a formatted output like:</p>
+                    <pre><code>======================================================================
+VECMBreak Estimation Results
+======================================================================
+Sample size (T): 300
+Number of variables (N): 2
+Cointegration rank (r): 1
+Estimation case: 2
+Deterministic terms: c
+
+Number of breaks detected: 2
+Break locations: [100, 200]
+Break fractions: ['0.333', '0.667']
+
+Information criterion: 856.4521
+Sum of squared residuals: 289.3412
+
+--- Regime 1 ---
+Period: [1, 100]
+α_1:
+  [[-0.4892]
+   [ 0.0234]]
+β_1 (normalized):
+  [[ 1.0000]
+   [-0.9876]]
+
+--- Regime 2 ---
+Period: [101, 200]
+...
+======================================================================</code></pre>
+
+                    <h3>Interpreting Coefficients</h3>
+                    <div class="card">
+                        <h4>Cointegrating Vectors (β)</h4>
+                        <p>The β matrix contains the long-run equilibrium relationships. Under triangular normalization:</p>
+                        <div class="equation">
+                            β' = [I<sub>r</sub> | b']
+                        </div>
+                        <p>For a bivariate system with r=1:</p>
+                        <ul>
+                            <li>β = [1, b₁]' means y₁ - b₁·y₂ is stationary</li>
+                            <li>The error correction term is: EC<sub>t</sub> = y₁,<sub>t</sub> - b₁·y₂,<sub>t</sub></li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h4>Adjustment Coefficients (α)</h4>
+                        <p>The α matrix shows how each variable responds to deviations from equilibrium:</p>
+                        <ul>
+                            <li><strong>Negative α:</strong> Variable moves back toward equilibrium</li>
+                            <li><strong>Zero α:</strong> Variable does not respond (weakly exogenous)</li>
+                            <li><strong>Positive α:</strong> Variable moves away from equilibrium</li>
+                        </ul>
+                        <p>The magnitude indicates the speed of adjustment (larger = faster).</p>
+                    </div>
+                </section>
+
+                <!-- Next Steps -->
+                <section id="next-steps">
+                    <h2>Next Steps</h2>
+                    <div class="feature-grid">
+                        <a href="examples/term-structure.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                            <div class="feature-icon">📊</div>
+                            <h4>Real Data Example</h4>
+                            <p>Apply VECMBreak to US interest rate data</p>
+                        </a>
+                        <a href="api/vecmbreak.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                            <div class="feature-icon">⚙️</div>
+                            <h4>Full API Reference</h4>
+                            <p>Explore all parameters and methods</p>
+                        </a>
+                        <a href="interpretation.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                            <div class="feature-icon">🎓</div>
+                            <h4>Interpretation Guide</h4>
+                            <p>Deep dive into result interpretation</p>
+                        </a>
+                        <a href="examples/irf.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                            <div class="feature-icon">📈</div>
+                            <h4>IRF Analysis</h4>
+                            <p>Compute impulse response functions</p>
+                        </a>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p><strong>VECMBreak</strong> - Multiple Structural Breaks in Vector Error Correction Models</p>
+        <p>Based on Franjic, Mößler, and Schweikert (2025)</p>
+        <p>
+            <a href="https://github.com/merwanroudane/vecmbreak">GitHub</a> · 
+            <a href="https://pypi.org/project/vecmbreak/">PyPI</a> · 
+            <a href="api/index.html">API Reference</a>
+        </p>
+    </footer>
+</body>
+</html>

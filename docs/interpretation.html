@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interpretation Guide - VECMBreak Documentation</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">
+                <h1>📈 VECMBreak</h1>
+                <span class="version">v0.1.1</span>
+            </div>
+            <div class="navbar-links">
+                <a href="index.html">Home</a>
+                <a href="getting-started.html">Getting Started</a>
+                <a href="api/index.html">API Reference</a>
+                <a href="examples/index.html">Examples</a>
+                <a href="https://github.com/merwanroudane/vecmbreak" target="_blank">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="content-wrapper">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Interpretation</h3>
+                    <ul>
+                        <li><a href="#break-detection">Break Detection Results</a></li>
+                        <li><a href="#beta-interpretation">Cointegrating Vectors (β)</a></li>
+                        <li><a href="#alpha-interpretation">Adjustment Coefficients (α)</a></li>
+                        <li><a href="#pi-matrix">The Π Matrix</a></li>
+                        <li><a href="#irf-interpretation">IRF Interpretation</a></li>
+                        <li><a href="#model-diagnostics">Model Diagnostics</a></li>
+                        <li><a href="#common-issues">Common Issues</a></li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <h1>Interpretation Guide</h1>
+                <p>
+                    A comprehensive guide to interpreting VECMBreak output. Understanding these results 
+                    is crucial for drawing valid economic conclusions from your analysis.
+                </p>
+
+                <!-- Break Detection -->
+                <section id="break-detection">
+                    <h2>Interpreting Break Detection Results</h2>
+                    
+                    <h3>Number of Breaks</h3>
+                    <p>The model reports <code>n_breaks</code>, the number of detected structural breaks. This creates <code>n_breaks + 1</code> regimes.</p>
+                    
+                    <div class="card">
+                        <h4>What Does Each Value Mean?</h4>
+                        <table>
+                            <thead>
+                                <tr><th>n_breaks</th><th>Interpretation</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>0</td><td>No structural breaks detected; coefficients are constant over the sample</td></tr>
+                                <tr><td>1</td><td>One break point; the relationship changes once</td></tr>
+                                <tr><td>2+</td><td>Multiple regime changes; complex dynamics with several distinct periods</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3>Break Fractions</h3>
+                    <p>Break fractions (τ) show where breaks occur relative to the sample:</p>
+                    <ul>
+                        <li><strong>τ = 0.25:</strong> Break at 25% through the sample</li>
+                        <li><strong>τ = 0.50:</strong> Break at midpoint</li>
+                        <li><strong>τ = 0.75:</strong> Break at 75% through the sample</li>
+                    </ul>
+
+                    <div class="alert alert-info">
+                        <div class="alert-title">📊 Detection Accuracy</div>
+                        <p>Based on Monte Carlo simulations in the paper (Table 1-2):</p>
+                        <ul>
+                            <li>Single break: ~95% detection rate with T=200</li>
+                            <li>Two breaks: ~85-90% with T=300</li>
+                            <li>Four breaks: ~65-70% with T=500</li>
+                        </ul>
+                        <p>Detection improves with larger samples and larger break magnitudes.</p>
+                    </div>
+                </section>
+
+                <!-- Beta Interpretation -->
+                <section id="beta-interpretation">
+                    <h2>Interpreting Cointegrating Vectors (β)</h2>
+                    
+                    <p>The β matrix contains the long-run equilibrium relationships. Under the triangular normalization used by VECMBreak:</p>
+                    
+                    <div class="equation">
+                        β'<sub>c</sub> = [I<sub>r</sub> | b']
+                    </div>
+                    
+                    <p>where r is the cointegration rank and b contains the "free" coefficients.</p>
+
+                    <h3>For a Bivariate System (N=2, r=1)</h3>
+                    <pre><code>β = [[1.0000],
+     [-0.95]]
+
+Interpretation:
+- Cointegrating relation: y₁ - 0.95·y₂ is stationary
+- Long-run equilibrium: y₁ ≈ 0.95·y₂
+- One unit increase in y₂ leads to 0.95 unit increase in y₁ in the long run</code></pre>
+
+                    <h3>For a Trivariate System (N=3, r=2)</h3>
+                    <pre><code>β = [[1.0000, 0.0000],
+     [0.0000, 1.0000],
+     [-0.98, -1.02]]
+
+Interpretation:
+- First cointegrating relation: y₁ - 0.98·y₃ is stationary
+- Second cointegrating relation: y₂ - 1.02·y₃ is stationary
+- Both y₁ and y₂ have long-run relationships with y₃</code></pre>
+
+                    <h3>Regime Changes in β</h3>
+                    <div class="card">
+                        <p>When β changes across regimes:</p>
+                        <ul>
+                            <li><strong>Sign change:</strong> Fundamental reversal of the relationship</li>
+                            <li><strong>Magnitude change:</strong> Strength of relationship changed</li>
+                            <li><strong>Small changes:</strong> May indicate estimation uncertainty rather than true breaks</li>
+                        </ul>
+                        
+                        <p><strong>Example from Term Structure:</strong></p>
+                        <pre><code>Regime 1 (Pre-2008): β = [1, -0.98]  → EHT holds approximately
+Regime 3 (Post-2008): β = [1, -0.45]  → EHT fails, new equilibrium</code></pre>
+                    </div>
+                </section>
+
+                <!-- Alpha Interpretation -->
+                <section id="alpha-interpretation">
+                    <h2>Interpreting Adjustment Coefficients (α)</h2>
+                    
+                    <p>The α matrix shows how each variable responds to deviations from equilibrium:</p>
+                    
+                    <div class="equation">
+                        ΔY<sub>t</sub> = α · (β'Y<sub>t-1</sub>) + ...
+                    </div>
+
+                    <h3>Sign Interpretation</h3>
+                    <table>
+                        <thead>
+                            <tr><th>α Value</th><th>Interpretation</th><th>Economic Meaning</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Negative</strong></td>
+                                <td>Error correcting</td>
+                                <td>Variable adjusts back toward equilibrium</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Zero</strong></td>
+                                <td>Weakly exogenous</td>
+                                <td>Variable does not respond to disequilibrium</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Positive</strong></td>
+                                <td>Error amplifying</td>
+                                <td>Variable moves away (unusual, may indicate misspecification)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Magnitude Interpretation</h3>
+                    <p>The absolute value of α indicates adjustment speed:</p>
+                    <ul>
+                        <li><strong>|α| ≈ 0.01:</strong> Very slow adjustment (about 1% per period)</li>
+                        <li><strong>|α| ≈ 0.1:</strong> Moderate adjustment</li>
+                        <li><strong>|α| ≈ 0.5:</strong> Fast adjustment (half the deviation corrected per period)</li>
+                        <li><strong>|α| > 1:</strong> Very fast, potentially overshooting</li>
+                    </ul>
+
+                    <h3>Example: Interest Rate Adjustment</h3>
+                    <pre><code>α = [[-0.008],   # 10-year rate
+     [-0.005],   # 5-year rate
+     [-0.013]]   # 1-year rate
+
+Interpretation:
+- All rates are error-correcting (negative)
+- 1-year rate adjusts fastest (|α| = 0.013)
+- 10-year rate adjusts second (|α| = 0.008)
+- 5-year rate adjusts slowest (|α| = 0.005)
+- Short rates lead adjustment to equilibrium</code></pre>
+
+                    <h3>Regime Changes in α</h3>
+                    <div class="card">
+                        <p>Changes in adjustment coefficients across regimes indicate:</p>
+                        <ul>
+                            <li><strong>Sign reversal:</strong> Different variable now leads adjustment</li>
+                            <li><strong>Magnitude change:</strong> Adjustment speed changed</li>
+                            <li><strong>New zeros:</strong> Previously responsive variable becomes exogenous</li>
+                        </ul>
+                        
+                        <p><strong>Economic interpretation:</strong> Policy regime changes often alter which variables are "leading" vs "following".</p>
+                    </div>
+                </section>
+
+                <!-- Pi Matrix -->
+                <section id="pi-matrix">
+                    <h2>The Π Matrix</h2>
+                    
+                    <p>The Π = αβ' matrix combines adjustment and cointegration:</p>
+                    
+                    <div class="equation">
+                        Π = αβ' &nbsp;&nbsp;&nbsp; (N × N matrix with rank r)
+                    </div>
+
+                    <h3>Properties</h3>
+                    <ul>
+                        <li><strong>Rank:</strong> Equal to cointegration rank r</li>
+                        <li><strong>Columns:</strong> Related to response to each variable's level</li>
+                        <li><strong>Trace:</strong> Related to system stability</li>
+                    </ul>
+
+                    <h3>Stability Check</h3>
+                    <p>The VECM is stable if the characteristic polynomial roots satisfy |z| > 1 or z = 1.</p>
+                    
+                    <pre><code class="language-python"># Check stability of estimated VECM
+from numpy.linalg import eigvals
+
+def check_stability(Pi, N):
+    """Check if VECM is stable."""
+    companion = np.eye(N) + Pi  # For VAR(1) case
+    eigenvalues = eigvals(companion)
+    max_eigenvalue = np.max(np.abs(eigenvalues))
+    
+    print(f"Maximum eigenvalue modulus: {max_eigenvalue:.4f}")
+    if max_eigenvalue <= 1 + 1e-10:
+        print("System is stable ✓")
+    else:
+        print("Warning: System may be unstable ✗")</code></pre>
+                </section>
+
+                <!-- IRF Interpretation -->
+                <section id="irf-interpretation">
+                    <h2>Interpreting Impulse Response Functions</h2>
+                    
+                    <p>IRFs show the dynamic response of the system to a one-standard-deviation shock.</p>
+
+                    <h3>Reading the IRF Grid</h3>
+                    <p>In an N×N IRF plot (as in Figure 2 of the paper):</p>
+                    <ul>
+                        <li><strong>Rows:</strong> Response variable</li>
+                        <li><strong>Columns:</strong> Shock variable</li>
+                        <li>Plot (i, j) shows response of variable i to shock in variable j</li>
+                    </ul>
+
+                    <h3>Key Features to Look For</h3>
+                    <div class="card">
+                        <h4>1. Impact Effect (h=0)</h4>
+                        <p>Immediate response to shock. Due to Cholesky ordering:</p>
+                        <ul>
+                            <li>First variable: responds only to own shock at h=0</li>
+                            <li>Second variable: responds to first and own at h=0</li>
+                            <li>And so on...</li>
+                        </ul>
+
+                        <h4>2. Persistence</h4>
+                        <ul>
+                            <li><strong>Converging to zero:</strong> Transitory effects</li>
+                            <li><strong>Non-zero long run:</strong> Permanent effects (typical for I(1) systems)</li>
+                        </ul>
+
+                        <h4>3. Cross-Regime Comparison</h4>
+                        <ul>
+                            <li>Different trajectories suggest structural change in dynamics</li>
+                            <li>Sign changes indicate reversal of shock transmission</li>
+                        </ul>
+                    </div>
+
+                    <h3>Example IRF Interpretation</h3>
+                    <pre><code># IRF from y1 → y10 (1-year shock affecting 10-year rate)
+
+Horizon  Response
+0        0.000    (no immediate effect due to ordering)
+5        0.025    (5-year rate starts responding)
+10       0.035    (response continues)
+20       0.040    (approaching long-run)
+30       0.042    (near permanent effect)
+
+Interpretation:
+A 1 SD shock to the 1-year rate eventually raises 
+the 10-year rate by about 0.042 units permanently.</code></pre>
+                </section>
+
+                <!-- Model Diagnostics -->
+                <section id="model-diagnostics">
+                    <h2>Model Diagnostics</h2>
+
+                    <h3>Information Criterion (IC)</h3>
+                    <p>The modified BIC used for break selection:</p>
+                    <div class="equation">
+                        IC(m, t) = S<sub>T</sub>(t<sub>1</sub>, ..., t<sub>m</sub>) + m · C · T<sup>3/4</sup> · log(T)
+                    </div>
+                    <ul>
+                        <li>Lower IC indicates better model</li>
+                        <li>Balances fit (SSR) against complexity (number of breaks)</li>
+                    </ul>
+
+                    <h3>Sum of Squared Residuals (SSR)</h3>
+                    <p>Total unexplained variation. Should decrease with more breaks, but IC penalizes over-fitting.</p>
+
+                    <h3>Residual Diagnostics</h3>
+                    <pre><code class="language-python">import matplotlib.pyplot as plt
+from scipy import stats
+
+residuals = model.results_.residuals
+
+# Plot residuals
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+
+# Time series
+axes[0, 0].plot(residuals[:, 0])
+axes[0, 0].set_title('Residuals (Variable 1)')
+axes[0, 0].axhline(y=0, color='r', linestyle='--')
+
+# Histogram
+axes[0, 1].hist(residuals[:, 0], bins=30, density=True, alpha=0.7)
+axes[0, 1].set_title('Residual Distribution')
+
+# Q-Q plot
+stats.probplot(residuals[:, 0], plot=axes[1, 0])
+axes[1, 0].set_title('Q-Q Plot')
+
+# ACF
+from statsmodels.graphics.tsaplots import plot_acf
+plot_acf(residuals[:, 0], ax=axes[1, 1], lags=20)
+axes[1, 1].set_title('Autocorrelation')
+
+plt.tight_layout()
+plt.show()</code></pre>
+
+                    <div class="alert alert-warning">
+                        <div class="alert-title">⚠️ What to Check</div>
+                        <ul>
+                            <li><strong>No autocorrelation:</strong> ACF should be within confidence bands</li>
+                            <li><strong>Normality:</strong> Q-Q plot should be linear</li>
+                            <li><strong>Homoscedasticity:</strong> No patterns in residual plot</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- Common Issues -->
+                <section id="common-issues">
+                    <h2>Common Issues and Solutions</h2>
+
+                    <div class="card">
+                        <h3>Issue: Too Many Breaks Detected</h3>
+                        <p><strong>Symptoms:</strong> Model detects many small breaks</p>
+                        <p><strong>Possible causes:</strong></p>
+                        <ul>
+                            <li>Outliers in data</li>
+                            <li>min_segment_length too small</li>
+                            <li>Wrong cointegration rank</li>
+                        </ul>
+                        <p><strong>Solutions:</strong></p>
+                        <ul>
+                            <li>Increase <code>min_segment_length</code></li>
+                            <li>Check for outliers and clean data</li>
+                            <li>Verify cointegration rank with Johansen test</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Issue: No Breaks Detected When Expected</h3>
+                        <p><strong>Symptoms:</strong> Known structural events not captured</p>
+                        <p><strong>Possible causes:</strong></p>
+                        <ul>
+                            <li>Break magnitude too small relative to noise</li>
+                            <li>Sample too short</li>
+                            <li>Wrong model specification</li>
+                        </ul>
+                        <p><strong>Solutions:</strong></p>
+                        <ul>
+                            <li>Try higher frequency data</li>
+                            <li>Extend sample period if possible</li>
+                            <li>Use Case 2 for more flexibility</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Issue: Unstable Coefficient Estimates</h3>
+                        <p><strong>Symptoms:</strong> Large standard errors, implausible values</p>
+                        <p><strong>Possible causes:</strong></p>
+                        <ul>
+                            <li>Short regime lengths</li>
+                            <li>Near-multicollinearity</li>
+                            <li>Misspecified rank</li>
+                        </ul>
+                        <p><strong>Solutions:</strong></p>
+                        <ul>
+                            <li>Increase <code>min_segment_length</code></li>
+                            <li>Check for multicollinearity</li>
+                            <li>Re-examine cointegration rank</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Issue: Positive Adjustment Coefficients</h3>
+                        <p><strong>Symptoms:</strong> α values are positive (error amplifying)</p>
+                        <p><strong>Possible causes:</strong></p>
+                        <ul>
+                            <li>Wrong normalization</li>
+                            <li>Misspecified cointegration rank</li>
+                            <li>Structural change not captured</li>
+                        </ul>
+                        <p><strong>Solutions:</strong></p>
+                        <ul>
+                            <li>Check β normalization</li>
+                            <li>Test for higher cointegration rank</li>
+                            <li>Allow for additional breaks</li>
+                        </ul>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p><strong>VECMBreak</strong> - Multiple Structural Breaks in Vector Error Correction Models</p>
+        <p>Based on Franjic, Mößler, and Schweikert (2025)</p>
+    </footer>
+</body>
+</html>

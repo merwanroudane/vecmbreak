@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examples - VECMBreak Documentation</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">
+                <h1>📈 VECMBreak</h1>
+                <span class="version">v0.1.1</span>
+            </div>
+            <div class="navbar-links">
+                <a href="../index.html">Home</a>
+                <a href="../getting-started.html">Getting Started</a>
+                <a href="../api/index.html">API Reference</a>
+                <a href="index.html">Examples</a>
+                <a href="https://github.com/merwanroudane/vecmbreak" target="_blank">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="content-wrapper">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Examples</h3>
+                    <ul>
+                        <li><a href="#term-structure">Term Structure of Interest Rates</a></li>
+                        <li><a href="#synthetic">Synthetic Data Analysis</a></li>
+                        <li><a href="#irf-analysis">IRF Analysis</a></li>
+                        <li><a href="#case-comparison">Case 1 vs Case 2</a></li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Related</h3>
+                    <ul>
+                        <li><a href="../api/index.html">API Reference</a></li>
+                        <li><a href="../interpretation.html">Interpretation Guide</a></li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <h1>Examples</h1>
+                <p>This page provides detailed examples of using VECMBreak for structural break analysis in VECMs.</p>
+
+                <!-- Term Structure Example -->
+                <section id="term-structure">
+                    <h2>Example 1: US Term Structure of Interest Rates</h2>
+                    
+                    <div class="alert alert-info">
+                        <div class="alert-title">📊 Real-World Application</div>
+                        <p>This example replicates the empirical application in Section 4 of Franjic, Mößler, and Schweikert (2025), analyzing structural breaks in the US term structure relationship during and after the Global Financial Crisis.</p>
+                    </div>
+
+                    <h3>Background: The Expectations Hypothesis</h3>
+                    <p>The Expectations Hypothesis of the Term Structure (EHT) suggests that long-term interest rates reflect the market's expectations of future short-term rates. Under EHT, different maturity yields should be cointegrated with cointegrating vector [1, -1].</p>
+                    
+                    <p>Key questions:</p>
+                    <ul>
+                        <li>Did the term structure relationship change during the 2008 financial crisis?</li>
+                        <li>Are these changes permanent or transitory?</li>
+                        <li>How did the adjustment dynamics evolve?</li>
+                    </ul>
+
+                    <h3>Step 1: Load and Prepare Data</h3>
+                    <pre><code class="language-python">import numpy as np
+import pandas as pd
+from vecmbreak import VECMBreak, plot_time_series
+
+# Load US Treasury yields from FRED
+# Data: Daily fitted yields on zero-coupon bonds
+# Variables: 10-year, 5-year, 1-year rates
+# Period: January 1990 - July 2021
+
+# For this example, we'll use the pandas-datareader
+# pip install pandas-datareader
+from pandas_datareader import data as pdr
+import yfinance as yf
+yf.pdr_override()
+
+# Alternative: Download from FRED directly
+# Data is available at: https://fred.stlouisfed.org/
+# Series: DGS10, DGS5, DGS1 (or use Kim-Wright estimates)
+
+# Create date range
+start_date = '1990-01-01'
+end_date = '2021-07-31'
+
+# Example data simulation (in practice, use real FRED data)
+np.random.seed(42)
+T = 8000  # ~31 years of daily data
+
+# Generate realistic interest rate data with structural breaks
+# This mimics the patterns in actual US Treasury data
+t = np.arange(T)
+
+# Base level declining over time (secular decline in rates)
+base_10y = 7 - 0.0007 * t + np.random.randn(T) * 0.1
+base_5y = 6.5 - 0.0007 * t + np.random.randn(T) * 0.1  
+base_1y = 6 - 0.0007 * t + np.random.randn(T) * 0.12
+
+# Add crisis period (around observation 4500-4700, ~2008)
+crisis_start = 4500
+crisis_end = 4700
+base_10y[crisis_start:crisis_end] += np.linspace(0, -2, crisis_end-crisis_start)
+base_5y[crisis_start:crisis_end] += np.linspace(0, -2.5, crisis_end-crisis_start)
+base_1y[crisis_start:crisis_end] += np.linspace(0, -4, crisis_end-crisis_start)
+
+# Ensure non-negative
+base_10y = np.maximum(base_10y, 0.1)
+base_5y = np.maximum(base_5y, 0.1)
+base_1y = np.maximum(base_1y, 0.01)
+
+# Create cumulative sum for I(1) behavior
+r10y = np.cumsum(np.diff(base_10y, prepend=base_10y[0]) * 0.01) + 5
+r5y = np.cumsum(np.diff(base_5y, prepend=base_5y[0]) * 0.01) + 4.5
+r1y = np.cumsum(np.diff(base_1y, prepend=base_1y[0]) * 0.01) + 4
+
+# Stack into matrix
+Y = np.column_stack([r10y, r5y, r1y])
+variable_names = ['10-year', '5-year', '1-year']
+
+print(f"Data shape: {Y.shape}")
+print(f"Sample period: {T} observations")</code></pre>
+
+                    <h3>Step 2: Fit the VECMBreak Model</h3>
+                    <pre><code class="language-python"># Configure the model
+# - case=2: Allow both α and β to change (more flexible)
+# - rank=2: Theory suggests r=2 for 3-variable system
+# - k_ar=3: Following BIC selection in the paper
+# - deterministic='c': Include constant
+
+model = VECMBreak(
+    case=2,
+    rank=2,
+    k_ar=3,
+    deterministic='c',
+    max_breaks=50,           # Allow many breaks given long sample
+    min_segment_length=90,   # At least 3 months per regime
+    verbose=True
+)
+
+# Fit the model
+model.fit(Y)
+
+# View summary
+print(model.results_.summary())</code></pre>
+
+                    <h3>Step 3: Examine Results</h3>
+                    <pre><code class="language-python"># Access key results
+results = model.results_
+
+print("=" * 60)
+print("STRUCTURAL BREAK DETECTION RESULTS")
+print("=" * 60)
+
+# Number of breaks
+print(f"\nNumber of breaks detected: {results.n_breaks}")
+print(f"Number of regimes: {results.n_regimes}")
+
+# Break locations
+if results.n_breaks > 0:
+    print(f"\nBreak locations (indices): {results.breaks}")
+    print(f"Break fractions: {[f'{f:.4f}' for f in results.break_fractions]}")
+    
+    # Convert to approximate dates (if daily data from 1990)
+    base_date = pd.Timestamp('1990-01-01')
+    break_dates = [base_date + pd.Timedelta(days=b) for b in results.breaks]
+    print(f"Approximate break dates: {[d.strftime('%Y-%m') for d in break_dates]}")
+
+# Model fit
+print(f"\nInformation criterion: {results.ic:.4f}")
+print(f"Sum of squared residuals: {results.ssr:.4f}")</code></pre>
+
+                    <h3>Step 4: Analyze Regime-Specific Parameters</h3>
+                    <pre><code class="language-python"># Cointegrating vectors for each regime
+print("\n" + "=" * 60)
+print("COINTEGRATING VECTORS (β)")
+print("=" * 60)
+print("\nUnder triangular normalization: β' = [I_r | b']")
+print("Interpretation: The free coefficients in b represent")
+print("the long-run relationships between variables.\n")
+
+for j, beta_j in enumerate(results.beta):
+    print(f"Regime {j+1}:")
+    print(f"  β_{j+1} =")
+    print(f"  {np.array2string(beta_j, precision=4, suppress_small=True)}")
+    
+    # Interpret under EHT: expect coefficients close to -1
+    if beta_j.shape[0] >= 3 and beta_j.shape[1] >= 2:
+        print(f"\n  Long-run relationships:")
+        print(f"    r10y = {-beta_j[2,0]:.4f} * r1y + EC1")
+        print(f"    r5y  = {-beta_j[2,1]:.4f} * r1y + EC2")
+        print(f"  (EHT predicts coefficients ≈ 1.0)")
+    print()
+
+# Adjustment coefficients
+print("=" * 60)
+print("ADJUSTMENT COEFFICIENTS (α)")
+print("=" * 60)
+print("\nInterpretation: How each variable responds to")
+print("deviations from long-run equilibrium.\n")
+
+alpha_list = results.alpha if isinstance(results.alpha, list) else [results.alpha]
+for j, alpha_j in enumerate(alpha_list):
+    print(f"Regime {j+1}:")
+    print(f"  α_{j+1} =")
+    print(f"  {np.array2string(np.atleast_2d(alpha_j), precision=4, suppress_small=True)}")
+    
+    # Identify leading/lagging variables
+    if alpha_j.ndim >= 1:
+        alpha_flat = alpha_j.flatten()[:3] if alpha_j.size >= 3 else alpha_j.flatten()
+        for i, name in enumerate(variable_names[:len(alpha_flat)]):
+            speed = alpha_flat[i] if i < len(alpha_flat) else 0
+            if abs(speed) < 0.001:
+                adj_type = "weakly exogenous (does not adjust)"
+            elif speed < 0:
+                adj_type = f"adjusts toward equilibrium (speed: {abs(speed):.4f})"
+            else:
+                adj_type = f"moves away from equilibrium"
+            print(f"    {name}: {adj_type}")
+    print()</code></pre>
+
+                    <h3>Step 5: Visualize Results</h3>
+                    <pre><code class="language-python">from vecmbreak import plot_time_series, plot_irf_grid
+import matplotlib.pyplot as plt
+
+# Plot time series with break markers
+fig = plot_time_series(
+    Y,
+    breaks=results.breaks,
+    variable_names=variable_names,
+    title='US Interest Rates with Detected Structural Breaks',
+    figsize=(14, 8)
+)
+plt.tight_layout()
+plt.savefig('term_structure_breaks.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+# Compute and plot IRFs for different regimes
+if results.n_breaks > 0:
+    from vecmbreak import compute_regime_irf, plot_irf
+    
+    # Get Sigma from residuals
+    Sigma = np.cov(results.residuals.T)
+    
+    # For Case 2, alpha is a list
+    alpha_list = results.alpha if isinstance(results.alpha, list) else [results.alpha] * results.n_regimes
+    
+    # Create Sigma list (same for all regimes in this example)
+    Sigma_list = [Sigma] * results.n_regimes
+    
+    # Compute regime IRFs
+    irf_result = compute_regime_irf(
+        alpha_list=alpha_list,
+        beta_list=results.beta,
+        Sigma_list=Sigma_list,
+        horizons=30
+    )
+    
+    # Plot IRFs
+    regime_labels = [f'Regime {j+1}' for j in range(results.n_regimes)]
+    fig = plot_irf(
+        irf_result,
+        var_names=variable_names,
+        regime_labels=regime_labels,
+        figsize=(12, 10),
+        title='Regime-Specific Impulse Response Functions'
+    )
+    plt.savefig('irf_comparison.png', dpi=150, bbox_inches='tight')
+    plt.show()</code></pre>
+
+                    <h3>Step 6: Economic Interpretation</h3>
+                    <div class="card">
+                        <h4>Key Findings (Based on Paper Results)</h4>
+                        <p>The analysis in Franjic, Mößler, and Schweikert (2025) finds:</p>
+                        <ol>
+                            <li><strong>Two breaks detected:</strong> June 2008 and December 2008, coinciding with the Global Financial Crisis</li>
+                            <li><strong>Pre-crisis period:</strong> Cointegrating coefficients close to -1, consistent with EHT</li>
+                            <li><strong>Post-crisis period:</strong> Significant deviation from theoretical values, suggesting permanent changes in the term structure</li>
+                            <li><strong>Adjustment dynamics:</strong> Changes in which variables lead the adjustment process</li>
+                        </ol>
+                        
+                        <div class="alert alert-warning">
+                            <div class="alert-title">⚠️ Interpretation Note</div>
+                            <p>Standard errors for adjustment coefficients may understate uncertainty due to not accounting for break detection uncertainty. Consider bootstrap methods for more robust inference (see Table 3 in the paper).</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Synthetic Data Example -->
+                <section id="synthetic">
+                    <h2>Example 2: Synthetic Data Analysis</h2>
+                    <p>This example demonstrates how to use VECMBreak with simulated data where the true breaks are known.</p>
+
+                    <pre><code class="language-python">import numpy as np
+from vecmbreak import VECMBreak, generate_dgp_case2
+
+# Generate data with known breaks
+np.random.seed(123)
+
+# Case 2 DGP with 2 breaks at τ = 0.33 and τ = 0.67
+Y, true_info = generate_dgp_case2(
+    T=300,
+    n_breaks=2,
+    break_fractions=[0.33, 0.67],
+    sigma_u=1.0,
+    seed=123
+)
+
+print("True Data Generating Process:")
+print(f"  Sample size: {Y.shape[0]}")
+print(f"  Number of variables: {Y.shape[1]}")
+print(f"  True breaks: {true_info['breaks']}")
+print(f"  True break fractions: {[b/300 for b in true_info['breaks']]}")
+
+# Display true parameters
+print("\nTrue Parameters:")
+for j in range(3):  # 3 regimes
+    print(f"\n  Regime {j+1}:")
+    print(f"    α_{j+1} = {true_info['alpha'][j].flatten()}")
+    print(f"    β_{j+1} = {true_info['beta'][j].flatten()}")
+
+# Fit model
+model = VECMBreak(case=2, rank=1, k_ar=1)
+model.fit(Y)
+
+# Compare estimated vs true
+print("\n" + "=" * 60)
+print("COMPARISON: ESTIMATED vs TRUE")
+print("=" * 60)
+
+print(f"\nBreaks:")
+print(f"  True:      {true_info['breaks']}")
+print(f"  Estimated: {model.breaks_}")
+
+print(f"\nBreak detection accuracy:")
+print(f"  Number correct: {model.n_breaks_} == {len(true_info['breaks'])} ? {model.n_breaks_ == len(true_info['breaks'])}")
+
+if model.n_breaks_ == len(true_info['breaks']):
+    for i, (true_b, est_b) in enumerate(zip(true_info['breaks'], model.breaks_)):
+        error = abs(est_b - true_b)
+        print(f"  Break {i+1}: True={true_b}, Est={est_b}, Error={error} obs")
+
+# Compare coefficients
+print("\nCointegrating Coefficients:")
+for j in range(min(len(model.beta_), len(true_info['beta']))):
+    true_b = true_info['beta'][j].flatten()
+    est_b = model.beta_[j].flatten()
+    print(f"  Regime {j+1}:")
+    print(f"    True:      {true_b}")
+    print(f"    Estimated: {est_b}")
+    print(f"    Error:     {np.abs(est_b - true_b)}")</code></pre>
+                </section>
+
+                <!-- IRF Analysis -->
+                <section id="irf-analysis">
+                    <h2>Example 3: Impulse Response Analysis</h2>
+                    <p>Detailed example of computing and interpreting regime-specific IRFs.</p>
+
+                    <pre><code class="language-python">import numpy as np
+import matplotlib.pyplot as plt
+from vecmbreak import (
+    VECMBreak, 
+    generate_dgp_case2,
+    compute_irf,
+    compute_regime_irf,
+    plot_irf
+)
+
+# Generate data
+Y, info = generate_dgp_case2(T=300, n_breaks=1, seed=42)
+
+# Fit model
+model = VECMBreak(case=2, rank=1)
+model.fit(Y)
+
+results = model.results_
+N = results.N
+n_regimes = results.n_regimes
+
+# Compute residual covariance
+Sigma = np.cov(results.residuals.T)
+
+print("Computing Impulse Response Functions...")
+print(f"Number of regimes: {n_regimes}")
+print(f"Shock identification: Cholesky decomposition (triangular ordering)")
+
+# Compute IRF for each regime
+irf_dict = {}
+for regime in range(n_regimes):
+    # Get parameters for this regime
+    if results.case == 1:
+        alpha_r = results.alpha
+    else:
+        alpha_r = results.alpha[regime]
+    
+    beta_r = results.beta[regime]
+    Pi_r = alpha_r @ beta_r.T
+    
+    # Compute IRF
+    result = compute_irf(
+        Pi=Pi_r,
+        Sigma=Sigma,
+        horizons=30,
+        orthogonalize=True
+    )
+    
+    irf_dict[f'regime_{regime}'] = result['irf']
+    
+    print(f"\nRegime {regime + 1}:")
+    print(f"  Π = αβ' =")
+    print(f"  {np.array2string(Pi_r, precision=4)}")
+    
+    # Long-run impact (cumulative IRF)
+    long_run = result['cumulative_irf'][-1]
+    print(f"\n  Long-run impact matrix:")
+    print(f"  {np.array2string(long_run, precision=4)}")
+
+# Interpretation
+print("\n" + "=" * 60)
+print("IRF INTERPRETATION")
+print("=" * 60)
+print("""
+Impulse Response Functions show how the system responds to 
+a one-standard-deviation shock over time.
+
+Reading the IRF matrix irf[h, i, j]:
+  - h: horizon (periods after shock)
+  - i: response variable
+  - j: shock variable
+
+Key interpretations:
+  - Positive value: variable increases after shock
+  - Negative value: variable decreases after shock
+  - Convergence to zero: transitory effect
+  - Non-zero long-run: permanent effect (common in cointegrated systems)
+""")
+
+# Plot comparison
+fig, axes = plt.subplots(N, N, figsize=(10, 8))
+
+horizons = np.arange(31)
+colors = ['#2563eb', '#dc2626']  # Blue for regime 1, Red for regime 2
+labels = ['Regime 1 (Pre-break)', 'Regime 2 (Post-break)']
+
+var_names = ['y1', 'y2']
+
+for i in range(N):
+    for j in range(N):
+        ax = axes[i, j]
+        
+        for r, (key, irf) in enumerate(irf_dict.items()):
+            ax.plot(horizons, irf[:, i, j], 
+                   color=colors[r], 
+                   label=labels[r],
+                   linewidth=1.5)
+        
+        ax.axhline(y=0, color='gray', linestyle='-', linewidth=0.5)
+        ax.set_title(f'{var_names[j]} → {var_names[i]}', fontsize=10)
+        
+        if i == N - 1:
+            ax.set_xlabel('Horizon')
+        if j == 0:
+            ax.set_ylabel('Response')
+
+axes[0, 0].legend(loc='best', fontsize=8)
+plt.suptitle('Regime-Specific Impulse Response Functions', fontsize=12, y=1.02)
+plt.tight_layout()
+plt.savefig('regime_irf_comparison.png', dpi=150)
+plt.show()</code></pre>
+                </section>
+
+                <!-- Case Comparison -->
+                <section id="case-comparison">
+                    <h2>Example 4: Case 1 vs Case 2 Comparison</h2>
+                    <p>Compare results from both estimation cases to understand when each is appropriate.</p>
+
+                    <pre><code class="language-python">import numpy as np
+from vecmbreak import VECMBreak, generate_dgp_case1, generate_dgp_case2
+
+# Generate data from Case 1 DGP (constant α)
+Y_case1, info_case1 = generate_dgp_case1(T=200, n_breaks=1, seed=42)
+
+# Generate data from Case 2 DGP (changing α)
+Y_case2, info_case2 = generate_dgp_case2(T=200, n_breaks=1, seed=42)
+
+print("=" * 70)
+print("CASE COMPARISON")
+print("=" * 70)
+
+# Fit both cases to Case 1 DGP
+print("\n--- Data from Case 1 DGP (constant α) ---")
+
+model_1on1 = VECMBreak(case=1, rank=1)
+model_1on1.fit(Y_case1)
+
+model_2on1 = VECMBreak(case=2, rank=1)
+model_2on1.fit(Y_case1)
+
+print(f"\nCase 1 estimator:")
+print(f"  Breaks detected: {model_1on1.n_breaks_}")
+print(f"  Break locations: {model_1on1.breaks_}")
+print(f"  IC value: {model_1on1.results_.ic:.4f}")
+
+print(f"\nCase 2 estimator:")
+print(f"  Breaks detected: {model_2on1.n_breaks_}")
+print(f"  Break locations: {model_2on1.breaks_}")
+print(f"  IC value: {model_2on1.results_.ic:.4f}")
+
+# Fit both cases to Case 2 DGP
+print("\n--- Data from Case 2 DGP (changing α) ---")
+
+model_1on2 = VECMBreak(case=1, rank=1)
+model_1on2.fit(Y_case2)
+
+model_2on2 = VECMBreak(case=2, rank=1)
+model_2on2.fit(Y_case2)
+
+print(f"\nCase 1 estimator:")
+print(f"  Breaks detected: {model_1on2.n_breaks_}")
+print(f"  Break locations: {model_1on2.breaks_}")
+print(f"  IC value: {model_1on2.results_.ic:.4f}")
+
+print(f"\nCase 2 estimator:")
+print(f"  Breaks detected: {model_2on2.n_breaks_}")
+print(f"  Break locations: {model_2on2.breaks_}")
+print(f"  IC value: {model_2on2.results_.ic:.4f}")
+
+# Guidance
+print("\n" + "=" * 70)
+print("WHEN TO USE EACH CASE")
+print("=" * 70)
+print("""
+Case 1 (constant α, changing β):
+  - Use when you believe adjustment dynamics are stable
+  - Long-run equilibrium changes but adjustment speed is constant
+  - Reduces model complexity (fewer parameters)
+  - Example: Gradual shifts in equilibrium relationships
+
+Case 2 (changing α and β):  
+  - Use as default for exploratory analysis
+  - More flexible, captures all types of breaks
+  - Appropriate when both equilibrium and dynamics may change
+  - Example: Regime changes in monetary policy
+
+Model Selection:
+  - Compare IC values between cases
+  - Use Case 2 if IC is substantially lower
+  - Economic theory may also guide the choice
+""")</code></pre>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p><strong>VECMBreak</strong> - Multiple Structural Breaks in Vector Error Correction Models</p>
+        <p>Based on Franjic, Mößler, and Schweikert (2025)</p>
+        <p>
+            <a href="https://github.com/merwanroudane/vecmbreak">GitHub</a> · 
+            <a href="https://pypi.org/project/vecmbreak/">PyPI</a> · 
+            <a href="../api/index.html">API Reference</a>
+        </p>
+    </footer>
+</body>
+</html>

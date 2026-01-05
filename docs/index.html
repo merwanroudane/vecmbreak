@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VECMBreak - Multiple Structural Breaks in VECMs</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">
+                <h1>📈 VECMBreak</h1>
+                <span class="version">v0.1.1</span>
+            </div>
+            <div class="navbar-links">
+                <a href="index.html">Home</a>
+                <a href="getting-started.html">Getting Started</a>
+                <a href="api/index.html">API Reference</a>
+                <a href="examples/index.html">Examples</a>
+                <a href="https://github.com/merwanroudane/vecmbreak" target="_blank">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <h1>Multiple Structural Breaks in Vector Error Correction Models</h1>
+        <p>
+            A Python implementation of the two-step Group LASSO estimator for detecting and estimating 
+            multiple structural breaks in VECMs, based on Franjic, Mößler, and Schweikert (2025).
+        </p>
+        <div class="hero-buttons">
+            <a href="getting-started.html" class="btn btn-primary">Get Started</a>
+            <a href="https://pypi.org/project/vecmbreak/" class="btn btn-secondary" target="_blank">Install via pip</a>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Key Features -->
+        <section>
+            <h2>Key Features</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🔍</div>
+                    <h3>Break Detection</h3>
+                    <p>Automatically detect multiple structural breaks using Group LASSO with Backward Elimination Algorithm.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Regime-Specific Estimation</h3>
+                    <p>Estimate cointegrating vectors (β) and adjustment coefficients (α) for each regime using Principal Components.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📈</div>
+                    <h3>Impulse Response Functions</h3>
+                    <p>Compute and visualize regime-specific IRFs to analyze shock propagation across different periods.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3>Two Estimation Cases</h3>
+                    <p>Support for Case 1 (constant α, changing β) and Case 2 (regime-specific α and β).</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📝</div>
+                    <h3>Publication-Ready Output</h3>
+                    <p>Generate formatted tables and plots matching the style of academic publications.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔬</div>
+                    <h3>Post-Detection Inference</h3>
+                    <p>Standard errors and confidence intervals for all estimated parameters.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Installation -->
+        <section>
+            <h2>Quick Installation</h2>
+            <pre><code class="language-bash">pip install vecmbreak
+
+# With plotting support
+pip install vecmbreak[plotting]</code></pre>
+        </section>
+
+        <!-- Quick Example -->
+        <section>
+            <h2>Quick Example</h2>
+            <pre><code class="language-python">import numpy as np
+from vecmbreak import VECMBreak, generate_dgp_case2
+
+# Generate synthetic data with 2 breaks
+Y, info = generate_dgp_case2(T=300, n_breaks=2)
+
+# Fit the model
+model = VECMBreak(case=2, rank=1)
+model.fit(Y)
+
+# View results
+print(model.results_.summary())
+print(f"Detected {model.n_breaks_} breaks at positions: {model.breaks_}")</code></pre>
+        </section>
+
+        <!-- Methodology Overview -->
+        <section>
+            <h2>Methodology Overview</h2>
+            <div class="card">
+                <h3>The Two-Step Estimation Procedure</h3>
+                <p>VECMBreak implements the methodology from Franjic, Mößler, and Schweikert (2025):</p>
+                
+                <div class="equation">
+                    ΔY<sub>t</sub> = αβ'Y<sub>t-1</sub> + Σ Γ<sub>i</sub>ΔY<sub>t-i</sub> + ΦD<sub>t</sub> + u<sub>t</sub>
+                </div>
+                
+                <ol style="margin-left: 1.5rem;">
+                    <li><strong>Step 1: Group LASSO</strong> - Identifies break candidates by minimizing a penalized least squares objective</li>
+                    <li><strong>Step 2: Backward Elimination</strong> - Refines break selection using an information criterion</li>
+                    <li><strong>Step 3: Principal Component Estimation</strong> - Estimates regime-specific α and β matrices</li>
+                </ol>
+            </div>
+            
+            <div class="alert alert-info">
+                <div class="alert-title">📚 Reference Paper</div>
+                <p>Franjic, D., Mößler, M., &amp; Schweikert, K. (2025). <em>Multiple Structural Breaks in Vector Error Correction Models</em>. University of Hohenheim.</p>
+            </div>
+        </section>
+
+        <!-- Two Cases -->
+        <section>
+            <h2>Supported Estimation Cases</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Case</th>
+                        <th>Description</th>
+                        <th>α (Adjustment)</th>
+                        <th>β (Cointegration)</th>
+                        <th>Use When</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Case 1</strong></td>
+                        <td>Constant dynamics, changing long-run equilibria</td>
+                        <td>Constant</td>
+                        <td>Regime-specific</td>
+                        <td>Adjustment speed stays the same</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Case 2</strong></td>
+                        <td>New equilibria with new adjustment dynamics</td>
+                        <td>Regime-specific</td>
+                        <td>Regime-specific</td>
+                        <td>Both relationships and dynamics change</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Documentation Links -->
+        <section>
+            <h2>Documentation</h2>
+            <div class="feature-grid">
+                <a href="getting-started.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                    <div class="feature-icon">🚀</div>
+                    <h3>Getting Started</h3>
+                    <p>Installation, basic usage, and your first analysis.</p>
+                </a>
+                <a href="theory.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                    <div class="feature-icon">📖</div>
+                    <h3>Theory</h3>
+                    <p>Mathematical background and methodology details.</p>
+                </a>
+                <a href="api/index.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                    <div class="feature-icon">⚙️</div>
+                    <h3>API Reference</h3>
+                    <p>Complete function and class documentation.</p>
+                </a>
+                <a href="examples/index.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                    <div class="feature-icon">💡</div>
+                    <h3>Examples</h3>
+                    <p>Real-world applications and tutorials.</p>
+                </a>
+                <a href="interpretation.html" class="feature-card" style="text-decoration: none; color: inherit;">
+                    <div class="feature-icon">🎓</div>
+                    <h3>Interpretation Guide</h3>
+                    <p>How to interpret results and coefficients.</p>
+                </a>
+                <a href="https://github.com/merwanroudane/vecmbreak" class="feature-card" style="text-decoration: none; color: inherit;" target="_blank">
+                    <div class="feature-icon">📦</div>
+                    <h3>Source Code</h3>
+                    <p>GitHub repository and contribution guide.</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- Citation -->
+        <section>
+            <h2>Citation</h2>
+            <pre><code>@article{franjic2025vecmbreak,
+  title={Multiple Structural Breaks in Vector Error Correction Models},
+  author={Franjic, Domenic and M{\"o}{\ss}ler, Markus and Schweikert, Karsten},
+  journal={University of Hohenheim Working Paper},
+  year={2025}
+}</code></pre>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p><strong>VECMBreak</strong> - Multiple Structural Breaks in Vector Error Correction Models</p>
+        <p>Based on Franjic, Mößler, and Schweikert (2025)</p>
+        <p>
+            <a href="https://github.com/merwanroudane/vecmbreak">GitHub</a> · 
+            <a href="https://pypi.org/project/vecmbreak/">PyPI</a> · 
+            <a href="api/index.html">API Reference</a>
+        </p>
+        <p style="margin-top: 1rem; font-size: 0.9rem;">© 2025 University of Hohenheim</p>
+    </footer>
+</body>
+</html>
